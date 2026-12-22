@@ -3,3 +3,5 @@ test/real/*.jpeg
 test/real/*.png
 test/real/*.rgba
 test/real/*.mp4
+fit-loop-diagnostic-*.json
+archive/v1/index.html

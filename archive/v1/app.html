@@ -1,0 +1,932 @@
+<title>Fit Loop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow measuring-sheet column; a dark instrument bar on top; results read like a fit report. */
+:root {
+  --paper: #eceff3; --sheet: #fafbfc; --ink: #18212c; --muted: #5a6676; --line: #d3d9e1;
+  --accent: #d9480f; --accent-ink: #ffffff; --accent-soft: #fbe3d6;
+  --ok: #2b8a3e; --near: #b06d00; --out: #c92a2a; --band: #d6eadb;
+  --bar: #18212c; --bar-ink: #eef2f6;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #11151a; --sheet: #1a2028; --ink: #e5eaf0; --muted: #96a2b0; --line: #2d3641;
+  --accent: #ff7b3a; --accent-ink: #1a1007; --accent-soft: #3a2316;
+  --ok: #5fd27a; --near: #f2b84b; --out: #ff7272; --band: #1e3a28; --bar: #0b0e12; --bar-ink: #e5eaf0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #11151a; --sheet: #1a2028; --ink: #e5eaf0; --muted: #96a2b0; --line: #2d3641;
+  --accent: #ff7b3a; --accent-ink: #1a1007; --accent-soft: #3a2316;
+  --ok: #5fd27a; --near: #f2b84b; --out: #ff7272; --band: #1e3a28; --bar: #0b0e12; --bar-ink: #e5eaf0; color-scheme: dark }
+
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bar); }
+* { box-sizing: border-box; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bar); color: var(--bar-ink);
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.brand { font: 700 22px/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; background: none; border: 0; color: inherit; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.brand svg { width: 22px; height: 22px; }
+.store { margin-left: auto; font: 500 11px/1.2 var(--f-mono); letter-spacing: .04em; opacity: .75; text-align: right; }
+main { max-width: 760px; margin: 0 auto; padding-block: 20px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: .01em; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: 34px; } h2 { font-size: 24px; } h3 { font-size: 19px; }
+p { margin: 0; }
+.eyebrow { font: 600 11.5px/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.stack { display: grid; gap: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.btn { font: 600 15px/1 var(--f-body); border-radius: 8px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); padding: 12px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 8px 11px; font-size: 13.5px; }
+.btn.danger { color: var(--out); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .rider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.field { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+input[type=text], input[type=number], select, textarea { font: 15px var(--f-body); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 10px 11px; width: 100%; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.pill { font: 600 11px/1 var(--f-body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.ok { color: var(--ok); } .pill.near { color: var(--near); } .pill.out { color: var(--out); } .pill.na { color: var(--muted); }
+.pill.example { color: var(--accent); }
+/* rider list */
+.riders { display: grid; gap: 10px; }
+.rider { text-align: left; font: inherit; color: inherit; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.rider h3 { font-size: 22px; }
+.rider .next { grid-column: 1 / -1; font-size: 14px; }
+.next b { color: var(--accent); font-weight: 600; }
+/* next change */
+.change { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: var(--r); padding: 16px; display: grid; gap: 8px; }
+.change h2 { font-size: 28px; }
+.change ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: grid; gap: 3px; }
+/* metrics */
+.metrics { display: grid; gap: 0; }
+.metric { display: grid; grid-template-columns: minmax(0, 1fr) 72px 92px; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.metric:first-child { border-top: 0; }
+.metric .name { font-weight: 600; font-size: 14.5px; }
+.metric .hint { font-size: 12.5px; color: var(--muted); grid-column: 1; }
+.metric .val { font: 500 19px/1 var(--f-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.metric .delta { font: 500 11.5px/1 var(--f-mono); color: var(--muted); text-align: right; }
+.metric .gauge { grid-column: 1 / -1; }
+.metric .st { justify-self: end; }
+.gauge svg { display: block; width: 100%; height: 22px; }
+/* canvas + media */
+.frame { position: relative; background: #000; border-radius: var(--r); overflow: hidden; }
+.frame canvas, .frame img { display: block; width: 100%; height: auto; max-width: 100%; touch-action: manipulation; }
+.prompt { font: 700 24px/1.1 var(--f-display); }
+.prompt em { font-style: normal; color: var(--accent); }
+.steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.steps span { font: 600 11px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; padding: 6px 9px; border-radius: 99px; background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
+.steps span.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.steps span.done { color: var(--ok); border-color: var(--ok); }
+.progress { height: 8px; background: var(--paper); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.warn { font-size: 13.5px; color: var(--near); display: grid; gap: 4px; }
+.warn p::before { content: "▲ "; font-size: 10px; }
+.history { display: grid; gap: 0; }
+.check { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; font: inherit; color: inherit; background: none; border-left: 0; border-right: 0; border-bottom: 0; cursor: pointer; width: 100%; }
+.check:first-child { border-top: 0; }
+.check .thumb { width: 76px; aspect-ratio: 16/10; background: var(--paper); border-radius: 6px; object-fit: cover; border: 1px solid var(--line); max-width: 100%; display: grid; place-items: center; font: 600 10px var(--f-body); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip { font: 500 12px/1 var(--f-mono); padding: 4px 6px; border-radius: 5px; background: var(--paper); border-left: 3px solid var(--muted); white-space: nowrap; }
+.chip.ok { border-color: var(--ok); } .chip.near { border-color: var(--near); } .chip.out { border-color: var(--out); }
+.guide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 620px) { .guide { grid-template-columns: 1fr; } }
+.guide svg { width: 100%; height: auto; display: block; }
+ol.tips { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.targets { overflow-x: auto; }
+.targets table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.targets td, .targets th { padding: 6px 6px; border-top: 1px solid var(--line); text-align: left; }
+.targets input { width: 70px; padding: 6px 8px; font-family: var(--f-mono); }
+details > summary { cursor: pointer; font-weight: 600; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "+ "; color: var(--accent); font-family: var(--f-mono); }
+details[open] > summary::before { content: "− "; }
+.confirm { border: 1px solid var(--out); border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+.chart canvas { width: 100%; height: auto; display: block; }
+.tabs { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; width: fit-content; }
+.tabs button { font: 600 14px var(--f-body); padding: 9px 14px; background: var(--sheet); color: var(--muted); border: 0; cursor: pointer; }
+.tabs button.on { background: var(--ink); color: var(--paper); }
+.vid-hidden { position: fixed; width: 2px; height: 2px; opacity: 0; pointer-events: none; left: 0; bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .progress i { transition: none; } }
+</style>
+
+<header class="bar"><div class="bar-in">
+  <button class="brand" data-act="home" aria-label="Fit Loop home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="16" r="4.5"/><circle cx="18" cy="16" r="4.5"/><path d="M6 16l4-8h6l2 8M10 8l2 8h-6M9 5h3"/></svg>
+    Fit Loop
+  </button>
+  <div class="store" id="store">Connecting…</div>
+</div></header>
+<main id="app"></main>
+<video id="vid" class="vid-hidden" playsinline muted preload="auto"></video>
+<input type="file" id="fileRecord" accept="video/*" capture="environment" hidden>
+<input type="file" id="filePick" accept="video/*,image/*" hidden>
+
+<script>
+/*CORE*/
+</script>
+<script>
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtDate = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const AN = 640; // analysis resolution (long side)
+
+// ---------------- storage ----------------
+const Store = {
+  mode: 'memory', items: new Map(), col: null,
+  async init() {
+    const status = $('#store');
+    let timer = setTimeout(() => { if (this.mode === 'memory') status.textContent = 'Saved on this device'; }, 10000);
+    try {
+      if (window.claude && window.claude.use) {
+        const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+        const id = user ? await user.id() : null;
+        if (db && id) {
+          this.col = db.collection('data/users/' + id);
+          this.mode = 'account';
+          status.textContent = 'Loading your riders…';
+          this.col.onSnapshot(snap => {
+            clearTimeout(timer);
+            this.items = new Map(snap.docs.map(d => [d.id, d.data()]));
+            status.textContent = snap.metadata.fromCache ? 'Saved to your account (syncing)' : 'Saved to your account';
+            render();
+          }, () => { clearTimeout(timer); this.useLocal(); status.textContent = 'Saved on this device'; render(); });
+          return;
+        }
+      }
+    } catch (e) { /* fall through */ }
+    clearTimeout(timer);
+    this.useLocal();
+    status.textContent = this.mode === 'local' ? 'Saved on this device' : 'Not saved (storage off)';
+    render();
+  },
+  useLocal() {
+    this.mode = 'local';
+    try { const raw = localStorage.getItem('fitloop.v1'); if (raw) JSON.parse(raw).forEach(it => this.items.set(it.id, it)); }
+    catch (e) { this.mode = 'memory'; }
+  },
+  persistLocal() { try { localStorage.setItem('fitloop.v1', JSON.stringify([...this.items.values()])); } catch (e) { /* quota or blocked */ } },
+  async put(item) {
+    this.items.set(item.id, JSON.parse(JSON.stringify(item)));
+    render();
+    if (this.mode === 'account') {
+      try { await this.col.doc(item.id).set(JSON.parse(JSON.stringify(item))); }
+      catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Storage is full. Delete old checks to save new ones.' : 'Could not save. Check your connection and try again.'); }
+    } else this.persistLocal();
+  },
+  async del(id) {
+    this.items.delete(id); render();
+    if (this.mode === 'account') { try { await this.col.doc(id).delete(); } catch (e) { toast('Could not delete. Try again.'); } }
+    else this.persistLocal();
+  },
+  riders() { return [...this.items.values()].filter(i => i.kind === 'rider').sort((a, b) => a.name.localeCompare(b.name)); },
+  checks(riderId) { return [...this.items.values()].filter(i => i.kind === 'check' && i.riderId === riderId).sort((a, b) => b.created - a.created); },
+};
+
+// ---------------- example data (shown only when no riders exist) ----------------
+const DAY = 864e5, now = Date.now();
+const EX_RIDER = { kind: 'rider', id: 'example', name: 'Example rider', discipline: 'road_endurance', bike: 'Road bike on smart trainer', example: true };
+const EX_CHECKS = [
+  { kind: 'check', id: 'ex3', riderId: 'example', created: now - 2 * DAY, view: 'side', change: 'Raised the saddle 4 mm', cadence: 88,
+    metrics: { kneeExt: 141.8, kneeFlex: 71.2, hipMin: 47.5, torso: 38.4, shoulder: 97.6, elbow: 158.1, ankleRom: 24.3, kops: 4 } },
+  { kind: 'check', id: 'ex2', riderId: 'example', created: now - 4 * DAY, view: 'side', change: 'Raised the saddle 6 mm', cadence: 86,
+    metrics: { kneeExt: 139.6, kneeFlex: 69.4, hipMin: 46.3, torso: 37.9, shoulder: 97.1, elbow: 157.4, ankleRom: 25.1, kops: 6 } },
+  { kind: 'check', id: 'ex1', riderId: 'example', created: now - 6 * DAY, view: 'side', change: 'Starting position', cadence: 85,
+    metrics: { kneeExt: 135.2, kneeFlex: 66.8, hipMin: 44.1, torso: 37.2, shoulder: 96.8, elbow: 157.0, ankleRom: 26.4, kops: 8 } },
+];
+EX_CHECKS.forEach(c => { c.rec = BF.recommend({ metrics: c.metrics }, null, BF.TARGETS.road_endurance); });
+
+function riderById(id) { return id === 'example' ? EX_RIDER : Store.items.get(id); }
+function checksFor(id) { return id === 'example' ? EX_CHECKS : Store.checks(id); }
+function targetsFor(r) {
+  const base = BF.TARGETS[r.discipline] || BF.TARGETS.road_endurance;
+  const t = JSON.parse(JSON.stringify(base));
+  if (r.targets) Object.keys(r.targets).forEach(k => { if (Array.isArray(r.targets[k])) t[k] = r.targets[k]; });
+  return t;
+}
+
+// ---------------- state ----------------
+const S = { view: 'home', riderId: null, checkId: null, confirmDel: false, adding: false, flow: null };
+function go(view, extra) { Object.assign(S, { view, confirmDel: false }, extra || {}); render(); window.scrollTo(0, 0); }
+
+let toastTimer;
+function toast(msg) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:calc(100% - 32px)';
+    document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+
+// ---------------- small render helpers ----------------
+const DISC_OPTS = () => Object.entries(BF.TARGETS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
+function fmtVal(k, v, check) {
+  if (!Number.isFinite(v)) return '—';
+  const info = BF.METRIC_INFO[k];
+  if (info && info.unit === 'mm') return (check && check.unitIsPx ? Math.round(v) + ' px' : (v > 0 && k === 'kops' ? '+' : '') + Math.round(v) + ' mm');
+  return v.toFixed(1) + '°';
+}
+function gauge(v, range) {
+  if (!range || !Number.isFinite(v)) return '';
+  const [lo, hi] = range, span = Math.max(hi - lo, 10), min = lo - span * 0.9, max = hi + span * 0.9;
+  const x = val => 6 + (Math.max(min, Math.min(max, val)) - min) / (max - min) * 288;
+  const st = BF.status(v, range);
+  return `<svg viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true">
+    <rect x="6" y="9" width="288" height="4" rx="2" fill="var(--line)"/>
+    <rect x="${x(lo)}" y="6" width="${x(hi) - x(lo)}" height="10" rx="2" fill="var(--band)"/>
+    <line x1="${x(v)}" x2="${x(v)}" y1="2" y2="20" stroke="var(--${st === 'na' ? 'muted' : st})" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+const SIDE_KEYS = ['kneeExt', 'kneeFlex', 'hipMin', 'torso', 'shoulder', 'elbow', 'ankleRom', 'kops'];
+const FRONT_KEYS = ['kneeTravelL', 'kneeTravelR', 'kneeOffsetL', 'kneeOffsetR'];
+const STATIC_KEYS = { knee: 'Knee angle', hip: 'Hip angle', torso: 'Torso angle', shoulder: 'Shoulder angle', elbow: 'Elbow angle' };
+
+function metricsHTML(check, t, prev) {
+  if (check.static) {
+    return `<div class="metrics">${Object.entries(STATIC_KEYS).map(([k, name]) => `
+      <div class="metric"><div class="name">${name}</div><div></div><div class="val">${fmtVal(k, check.metrics[k])}</div></div>`).join('')}</div>`;
+  }
+  const keys = check.view === 'front' ? FRONT_KEYS : SIDE_KEYS;
+  return `<div class="metrics">${keys.map(k => {
+    const info = BF.METRIC_INFO[k], v = check.metrics[k];
+    const range = check.unitIsPx && info.unit === 'mm' ? null : BF.targetFor(k, t);
+    const st = BF.status(v, range);
+    const pv = prev && prev.metrics ? prev.metrics[k] : NaN;
+    const d = Number.isFinite(v) && Number.isFinite(pv) ? v - pv : NaN;
+    const stText = { ok: 'In range', near: 'Close', out: 'Out', na: 'n/a' }[st];
+    return `<div class="metric">
+      <div class="name">${esc(info.name)}</div>
+      <div class="val">${fmtVal(k, v, check)}</div>
+      <div class="st"><span class="pill ${st}">${stText}</span></div>
+      <div class="hint">${esc(info.hint)}${range ? ` · target <span class="mono">${range[0]} to ${range[1]}${info.unit}</span>` : ''}</div>
+      <div class="delta">${Number.isFinite(d) ? (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + (info.unit === 'mm' ? ' mm' : '°') + ' vs last' : ''}</div>
+      <div></div>
+      <div class="gauge">${gauge(v, range)}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function changeHTML(rec, heading) {
+  if (!rec) return '';
+  if (!rec.next) {
+    return `<section class="change"><span class="eyebrow">${heading || 'Next change'}</span>
+      <h2>No change needed from this view</h2>
+      ${rec.later && rec.later.length ? `<ul>${rec.later.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul>` : '<p class="muted">Everything measured is inside its target range. Ride it for a few days and re-check if anything feels off.</p>'}
+    </section>`;
+  }
+  return `<section class="change"><span class="eyebrow">${heading || 'Next change'} · ${esc(rec.next.part)}</span>
+    <h2>${esc(rec.next.title)}</h2>
+    <p>${esc(rec.next.why)}</p>
+    <p class="muted" style="font-size:14px">${esc(rec.next.how)}</p>
+    ${rec.later && rec.later.length ? `<details><summary>Later, one at a time (${rec.later.length})</summary><ul>${rec.later.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul></details>` : ''}
+  </section>`;
+}
+
+function chipsHTML(c, t) {
+  const keys = c.static ? [] : (c.view === 'front' ? FRONT_KEYS : ['kneeExt', 'hipMin', 'torso', 'shoulder']);
+  const short = { kneeExt: 'Knee', hipMin: 'Hip', torso: 'Torso', shoulder: 'Shoulder', kneeTravelL: 'L knee', kneeTravelR: 'R knee', kneeOffsetL: 'L offset', kneeOffsetR: 'R offset' };
+  return `<div class="chips">${keys.filter(k => Number.isFinite(c.metrics[k])).map(k => {
+    const range = c.unitIsPx ? null : BF.targetFor(k, t);
+    return `<span class="chip ${BF.status(c.metrics[k], range)}">${short[k]} ${fmtVal(k, c.metrics[k], c)}</span>`;
+  }).join('')}</div>`;
+}
+
+// ---------------- views ----------------
+function render() {
+  if (S.view === 'home') return renderHome();
+  if (S.view === 'rider') return renderRider();
+  if (S.view === 'capture') return renderCapture();
+  if (S.view === 'calibrate') return renderCalibrate();
+  if (S.view === 'process') return; // live view manages itself
+  if (S.view === 'result') return renderResult();
+  if (S.view === 'check') return renderSavedCheck();
+}
+
+function renderHome() {
+  const riders = Store.riders();
+  const list = riders.length ? riders : [EX_RIDER];
+  const addOpen = S.adding || !riders.length;
+  app.innerHTML = `
+    <section class="stack">
+      <span class="eyebrow">Iterative bike fitting</span>
+      <h1>Riders</h1>
+      <p class="muted">Film the rider pedalling on the trainer, measure the position, make one change, film again.</p>
+    </section>
+    <div class="riders">${list.map(r => {
+      const cs = checksFor(r.id), last = cs.find(c => c.view === 'side' && !c.static);
+      const next = last && last.rec && last.rec.next;
+      return `<button class="rider" data-act="openRider" data-id="${esc(r.id)}">
+        <h3>${esc(r.name)}</h3>
+        ${r.example ? '<span class="pill example">Example · not saved</span>' : `<span class="pill na">${cs.length} check${cs.length === 1 ? '' : 's'}</span>`}
+        <span class="muted" style="font-size:13.5px">${esc((BF.TARGETS[r.discipline] || {}).name || '')}${r.bike ? ' · ' + esc(r.bike) : ''}</span>
+        <span></span>
+        <span class="next">${next ? `Next: <b>${esc(next.title)}</b>` : last ? 'No change needed right now' : '<span class="muted">No checks yet</span>'}</span>
+      </button>`;
+    }).join('')}</div>
+    <section class="sheet">
+      <details ${addOpen ? 'open' : ''} id="addDetails"><summary>${riders.length ? 'Add a rider' : 'Add your first rider'}</summary>
+        <form id="addRider" class="stack" style="margin-top:12px">
+          <div class="grid2">
+            <label class="field">Name<input type="text" id="rName" required placeholder="e.g. Me, or the client's name"></label>
+            <label class="field">Position style<select id="rDisc">${DISC_OPTS()}</select></label>
+          </div>
+          <label class="field">Bike (optional)<input type="text" id="rBike" placeholder="e.g. Canyon Endurace on Wahoo Kickr"></label>
+          <div class="row"><button class="btn primary" type="submit">Add rider</button></div>
+        </form>
+      </details>
+    </section>`;
+  $('#addRider').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#rName').value.trim(); if (!name) return;
+    const r = { kind: 'rider', id: uid('r'), name, discipline: $('#rDisc').value, bike: $('#rBike').value.trim(), created: Date.now() };
+    S.adding = false; Store.put(r); go('rider', { riderId: r.id });
+  });
+}
+
+function renderRider() {
+  const r = riderById(S.riderId); if (!r) return go('home');
+  const t = targetsFor(r), cs = checksFor(r.id);
+  const lastSide = cs.find(c => c.view === 'side' && !c.static), lastFront = cs.find(c => c.view === 'front');
+  let rec = lastSide ? lastSide.rec : null;
+  if (lastFront && lastFront.rec && rec) rec = { next: rec.next, later: rec.later.concat(lastFront.rec.later.filter(l => !rec.later.some(x => x.key === l.key))) };
+  else if (lastFront && !rec) rec = lastFront.rec;
+  app.innerHTML = `
+    <section class="stack">
+      <button class="btn ghost small" data-act="home" style="width:fit-content">← Riders</button>
+      <div class="row" style="justify-content:space-between">
+        <div class="stack" style="gap:4px"><span class="eyebrow">${esc(t.name)}${r.bike ? ' · ' + esc(r.bike) : ''}</span><h1>${esc(r.name)}</h1></div>
+        ${r.example ? '<span class="pill example">Example · not saved</span>' : ''}
+      </div>
+    </section>
+    ${rec ? changeHTML(rec, 'Next change') : `<section class="sheet"><h3>Start with a side-view check</h3><p class="muted">The first check measures the current position. Don't change anything before it.</p></section>`}
+    <div class="row">
+      <button class="btn primary" data-act="newCheck" data-v="side" ${r.example ? 'disabled' : ''}>New side-view check</button>
+      <button class="btn" data-act="newCheck" data-v="front" ${r.example ? 'disabled' : ''}>Front-view check</button>
+    </div>
+    ${r.example ? '<p class="muted" style="font-size:13.5px">This is sample data so you can see how a fit progresses. Add a rider on the home screen to start your own.</p>' : ''}
+    <section class="sheet">
+      <div class="row" style="justify-content:space-between"><h2>History</h2><span class="muted mono" style="font-size:12px">newest first</span></div>
+      <div class="history">${cs.length ? cs.map(c => `
+        <button class="check" data-act="openCheck" data-id="${esc(c.id)}">
+          ${c.thumb ? `<img class="thumb" src="${c.thumb}" alt="">` : `<span class="thumb">${c.view}</span>`}
+          <span style="min-width:0"><b>${esc(c.change || (c.view === 'front' ? 'Front view' : 'Check'))}</b><br>
+            <span class="muted" style="font-size:12.5px">${fmtDate(c.created)} · ${c.view === 'front' ? 'Front' : 'Side'}${c.static ? ' photo' : ''}${c.cadence ? ' · ' + Math.round(c.cadence) + ' rpm' : ''}</span>
+            ${chipsHTML(c, t)}</span>
+          <span aria-hidden="true" class="muted">›</span>
+        </button>`).join('') : '<p class="muted">No checks yet.</p>'}</div>
+    </section>
+    ${r.example ? '' : `
+    <section class="sheet">
+      <details><summary>Rider settings and target ranges</summary>
+        <div class="stack" style="margin-top:12px">
+          <div class="grid2">
+            <label class="field">Name<input type="text" id="eName" value="${esc(r.name)}"></label>
+            <label class="field">Position style<select id="eDisc">${DISC_OPTS()}</select></label>
+          </div>
+          <label class="field">Bike<input type="text" id="eBike" value="${esc(r.bike || '')}"></label>
+          <p class="muted" style="font-size:13.5px">Targets are starting ranges for the chosen style. Narrow or shift them for this rider's flexibility, injuries or goals.</p>
+          <div class="targets"><table><tbody>
+            ${SIDE_KEYS.map(k => `<tr><td>${esc(BF.METRIC_INFO[k].name)}</td>
+              <td><input type="number" id="t_${k}_0" value="${t[k][0]}" step="1" aria-label="${esc(BF.METRIC_INFO[k].name)} minimum"></td>
+              <td><input type="number" id="t_${k}_1" value="${t[k][1]}" step="1" aria-label="${esc(BF.METRIC_INFO[k].name)} maximum"></td>
+              <td class="muted">${BF.METRIC_INFO[k].unit}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="row"><button class="btn primary" data-act="saveRider">Save settings</button>
+            <button class="btn small ghost" data-act="resetTargets">Reset targets to style defaults</button></div>
+          ${S.confirmDel ? `<div class="confirm"><p>Delete ${esc(r.name)} and all ${cs.length} checks? This can't be undone.</p>
+            <div class="row"><button class="btn danger" data-act="delRider">Delete rider</button><button class="btn" data-act="cancelDel">Keep</button></div></div>`
+          : `<div><button class="btn small ghost danger" data-act="askDel">Delete rider…</button></div>`}
+        </div>
+      </details>
+    </section>`}`;
+  const sel = $('#eDisc'); if (sel) sel.value = r.discipline;
+}
+
+// ---------------- capture guide ----------------
+const SIDE_SVG = `<svg viewBox="0 0 320 210" role="img" aria-label="Side view sticker positions">
+  <g fill="none" stroke="var(--muted)" stroke-width="2">
+    <circle cx="70" cy="150" r="45"/><circle cx="250" cy="150" r="45"/>
+    <path d="M70 150 L140 150 L120 82 L222 88 Z M140 150 L250 150 M222 88 L232 70 L246 68 M120 82 L114 70"/>
+    <line x1="140" y1="150" x2="152" y2="171"/>
+  </g>
+  <g stroke="var(--ink)" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85">
+    <path d="M116 66 L176 34 L196 58 L236 70"/><path d="M116 66 L160 104 L150 160 L164 168"/>
+  </g>
+  <circle cx="176" cy="20" r="11" fill="var(--ink)" opacity=".85"/>
+  <g fill="var(--accent)" stroke="var(--sheet)" stroke-width="2">
+    <circle cx="176" cy="34" r="6"/><circle cx="196" cy="58" r="6"/><circle cx="232" cy="70" r="6"/>
+    <circle cx="116" cy="66" r="6"/><circle cx="160" cy="104" r="6"/><circle cx="150" cy="160" r="6"/><circle cx="164" cy="168" r="6"/>
+  </g>
+  <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="11" fill="var(--ink)">
+    <text x="150" y="30">Shoulder</text><text x="203" y="54">Elbow</text><text x="240" y="66">Wrist</text>
+    <text x="64" y="62">Hip</text><text x="168" y="108">Knee</text><text x="98" y="168">Ankle</text><text x="172" y="182">Foot</text>
+  </g>
+</svg>`;
+const FRONT_SVG = `<svg viewBox="0 0 320 210" role="img" aria-label="Front view sticker positions">
+  <g fill="none" stroke="var(--muted)" stroke-width="2"><path d="M160 40 L160 200 M110 50 L210 50"/></g>
+  <g stroke="var(--ink)" stroke-width="10" stroke-linecap="round" fill="none" opacity=".85">
+    <path d="M140 60 L128 120 L134 180"/><path d="M180 60 L192 120 L186 180"/><path d="M140 60 L180 60"/>
+  </g>
+  <g fill="var(--accent)" stroke="var(--sheet)" stroke-width="2">
+    <circle cx="128" cy="120" r="6"/><circle cx="134" cy="184" r="6"/><circle cx="192" cy="120" r="6"/><circle cx="186" cy="184" r="6"/>
+  </g>
+  <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="11" fill="var(--ink)">
+    <text x="42" y="124">Right knee</text><text x="46" y="188">Right foot</text><text x="204" y="124">Left knee</text><text x="198" y="188">Left foot</text>
+    <text x="104" y="30">Rider faces the camera</text>
+  </g>
+</svg>`;
+
+function renderCapture() {
+  const f = S.flow, r = riderById(S.riderId);
+  const cs = checksFor(r.id), last = cs.find(c => c.view === f.view);
+  const suggested = !cs.length ? 'Starting position' : (last && last.rec && last.rec.next && f.view === 'side' ? last.rec.next.title : '');
+  const side = f.view === 'side';
+  app.innerHTML = `
+    <section class="stack">
+      <button class="btn ghost small" data-act="openRider" data-id="${esc(r.id)}" style="width:fit-content">← ${esc(r.name)}</button>
+      <span class="eyebrow">${side ? 'Side-view check' : 'Front-view check'}</span>
+      <h1>Set up and film</h1>
+    </section>
+    <section class="sheet guide">
+      <div>${side ? SIDE_SVG : FRONT_SVG}</div>
+      <div class="stack">
+        <h3>Stickers</h3>
+        <ol class="tips">${side ? `
+          <li>Use round matte stickers, 15–25 mm, all the same bright colour (neon green or pink work well). Avoid a colour that is on the bike, kit or wall.</li>
+          <li>Place them on the side facing the camera: shoulder (top of the arm bone), elbow (outer bump), wrist (bump on the little-finger side), hip (bony point on the outside of the hip), knee (outer side, level with the joint), ankle (outer ankle bone), foot (side of the shoe at the ball of the foot).</li>
+          <li>Arm stickers are optional; without them the arm angles are skipped.</li>` : `
+          <li>Same stickers: one on the centre of each kneecap and one on the top of each shoe, in line with the second toe.</li>
+          <li>Film from straight in front of the bike, camera at knee height.</li>`}
+        </ol>
+        <h3>Camera</h3>
+        <ol class="tips">
+          <li>Landscape, on a tripod or a stack of books, at ${side ? 'hip' : 'knee'} height and ${side ? 'square to the bike' : 'centred on the bike'}.</li>
+          <li>In a small room (1–2 m), use the 0.5× wide lens if the whole rider does not fit, and keep the rider in the middle of the picture where the lens distorts least.</li>
+          <li>Good light, no backlight from a window. Record 60 fps if your phone offers it.</li>
+          <li>Warm up first, then record <b>at least 15 seconds</b> of steady pedalling at your usual cadence, hands where you normally ride${side ? '' : ' (hoods)'}.</li>
+        </ol>
+      </div>
+    </section>
+    <section class="sheet">
+      <label class="field">What changed since the last check?<input type="text" id="changeNote" value="${esc(f.change != null ? f.change : suggested)}" placeholder="e.g. Raised the saddle 4 mm"></label>
+      <div class="row">
+        <button class="btn primary" data-act="record">Record video</button>
+        <button class="btn" data-act="pick">Choose video or photo</button>
+      </div>
+      <p class="muted" style="font-size:13px">Record opens your phone's camera. Start recording, get on the bike, pedal steadily; you choose where the analysis starts afterwards.</p>
+    </section>`;
+}
+
+// ---------------- media loading ----------------
+const vid = $('#vid');
+const work = document.createElement('canvas');
+const wctx = work.getContext('2d', { willReadFrequently: true });
+
+function seek(t) {
+  return new Promise(res => {
+    let done = false; const fin = () => { if (done) return; done = true; vid.removeEventListener('seeked', fin); res(); };
+    vid.addEventListener('seeked', fin); vid.currentTime = Math.max(0, Math.min(t, (vid.duration || t) - 0.01));
+    setTimeout(fin, 3000);
+  });
+}
+
+async function loadFile(file) {
+  const f = S.flow;
+  f.change = ($('#changeNote') || {}).value || f.change || '';
+  if (f.url) URL.revokeObjectURL(f.url);
+  f.url = URL.createObjectURL(file);
+  f.isImage = file.type.startsWith('image/');
+  try {
+    if (f.isImage) {
+      const img = new Image(); img.src = f.url; await img.decode();
+      f.img = img; f.srcW = img.naturalWidth; f.srcH = img.naturalHeight; f.duration = 0;
+    } else {
+      vid.src = f.url;
+      await new Promise((res, rej) => { vid.onloadedmetadata = res; vid.onerror = () => rej(new Error('decode')); setTimeout(() => rej(new Error('timeout')), 15000); });
+      f.srcW = vid.videoWidth; f.srcH = vid.videoHeight; f.duration = vid.duration;
+      f.t0 = Math.min(2, Math.max(0, f.duration - 12));
+    }
+  } catch (e) {
+    toast(f.isImage ? 'This photo could not be opened. Try a JPG or PNG.' : 'This video could not be opened in the browser. Try recording in "Most compatible" (H.264) format.');
+    return;
+  }
+  const k = AN / Math.max(f.srcW, f.srcH);
+  f.W = Math.round(f.srcW * k); f.H = Math.round(f.srcH * k);
+  work.width = f.W; work.height = f.H;
+  Object.assign(f, { spec: null, tol: 1, init: {}, li: 0, level: [], scale: [], scaleMm: f.scaleMm || 200, phase: 'color', blobs: [] });
+  go('calibrate');
+  await grabFrame();
+}
+
+async function grabFrame() {
+  const f = S.flow;
+  if (f.isImage) wctx.drawImage(f.img, 0, 0, f.W, f.H);
+  else { await seek(f.t0); wctx.drawImage(vid, 0, 0, f.W, f.H); }
+  f.frame = wctx.getImageData(0, 0, f.W, f.H);
+  detect(); drawCalib();
+}
+function detect() {
+  const f = S.flow;
+  f.blobs = f.spec ? BF.findBlobs(f.frame.data, f.W, f.H, Object.assign({}, f.spec, { tol: f.tol }), { minArea: 5 }) : [];
+}
+
+// ---------------- calibration ----------------
+const LABEL_ORDER = { side: ['hip', 'knee', 'ankle', 'foot', 'shoulder', 'elbow', 'wrist'], front: ['kneeR', 'footR', 'kneeL', 'footL'] };
+const REQUIRED = { hip: 1, knee: 1, ankle: 1, kneeL: 1, kneeR: 1, footL: 1, footR: 1 };
+const LABEL_HELP = { kneeL: "rider's left knee — on the right of the screen", footL: "rider's left foot — on the right of the screen", kneeR: "rider's right knee — on the left of the screen", footR: "rider's right foot — on the left of the screen" };
+const PHASES = ['color', 'labels', 'level', 'scale'];
+
+function renderCalibrate() {
+  const f = S.flow, order = LABEL_ORDER[f.view];
+  const pi = PHASES.indexOf(f.phase);
+  const curLabel = order[f.li];
+  let prompt = '', controls = '';
+  if (f.phase === 'color') {
+    prompt = `Tap <em>any sticker</em> to teach the app its colour.`;
+    controls = f.spec ? `
+      <p><b class="mono">${f.blobs.length}</b> sticker${f.blobs.length === 1 ? '' : 's'} found. You placed ${f.view === 'side' ? '7 (or 4 without arm stickers)' : '4'}. Circles show what the app sees.</p>
+      <label class="field">Colour tolerance <input type="range" id="tol" min="0.4" max="2" step="0.1" value="${f.tol}"></label>
+      <p class="muted" style="font-size:13px">Missing stickers: increase. Circles on things that are not stickers: decrease, or tap a sticker again.</p>
+      <div class="row"><button class="btn primary" data-act="phase" data-p="labels">Next: name the stickers</button></div>` : '';
+  } else if (f.phase === 'labels') {
+    prompt = curLabel ? `Tap the <em>${esc(BF.LABEL_TEXT[curLabel].toLowerCase())}</em> sticker` : 'All stickers named';
+    controls = `
+      ${curLabel && LABEL_HELP[curLabel] ? `<p class="muted">The ${esc(LABEL_HELP[curLabel])}.</p>` : ''}
+      <div class="row">
+        ${curLabel && !REQUIRED[curLabel] ? `<button class="btn small" data-act="skipLabel">No ${esc(BF.LABEL_TEXT[curLabel].toLowerCase())} sticker</button>` : ''}
+        <button class="btn small ghost" data-act="undoLabel" ${f.li ? '' : 'disabled'}>Undo</button>
+        ${!curLabel ? `<button class="btn primary" data-act="phase" data-p="level">Next: level</button>` : ''}
+      </div>`;
+  } else if (f.phase === 'level') {
+    prompt = f.level.length < 2 ? `Tap <em>two points</em> on something level` : 'Level line set';
+    controls = `
+      <p class="muted">For example the floor line, the trainer's base or a shelf. This corrects a tilted phone. Skip if the phone was on a level surface.</p>
+      ${f.level.length === 2 ? `<p>Camera tilt: <b class="mono">${(Math.atan2(f.level[1][1] - f.level[0][1], f.level[1][0] - f.level[0][0]) * 180 / Math.PI).toFixed(1).replace('-0.0', '0.0')}°</b></p>` : ''}
+      <div class="row"><button class="btn primary" data-act="phase" data-p="scale">${f.level.length === 2 ? 'Next: scale' : 'Skip'}</button>
+        ${f.level.length ? '<button class="btn small ghost" data-act="clearLevel">Redo</button>' : ''}</div>`;
+  } else if (f.phase === 'scale') {
+    prompt = f.scale.length < 2 ? `Tap <em>both ends</em> of a known length` : 'Scale set';
+    controls = `
+      <p class="muted">${f.view === 'side' ? 'Stick a strip of tape of known length on the top tube or chainstay, or use the crank length from pedal axle to bottom bracket centre.' : 'For example the width of the handlebar (centre to centre) or a strip of tape on the trainer.'} Needed for millimetre results${f.view === 'side' ? ' (knee over pedal)' : ''}.</p>
+      <label class="field">Length in mm<input type="number" id="scaleMm" value="${f.scaleMm}" min="20" max="2000" step="0.5"></label>
+      ${!f.isImage ? `<label class="field">Start analysis at <span class="mono" id="t0lbl">${f.t0.toFixed(1)} s</span> (of ${f.duration.toFixed(1)} s)</label>` : ''}
+      <div class="row"><button class="btn primary" data-act="analyze">${f.isImage ? 'Measure photo' : 'Analyse pedalling'}</button>
+        ${f.scale.length ? '<button class="btn small ghost" data-act="clearScale">Redo</button>' : ''}</div>`;
+  }
+  app.innerHTML = `
+    <section class="stack">
+      <button class="btn ghost small" data-act="backCapture" style="width:fit-content">← Back</button>
+      <div class="steps">${['Colour', 'Name', 'Level', 'Scale'].map((s, i) => `<span class="${i === pi ? 'on' : i < pi ? 'done' : ''}">${i + 1} ${s}</span>`).join('')}</div>
+      <p class="prompt">${prompt}</p>
+    </section>
+    <div class="frame"><canvas id="calib" width="${f.W}" height="${f.H}"></canvas></div>
+    ${!f.isImage && f.phase !== 'scale' ? `<label class="field">Frame used for setup: <span class="mono">${f.t0.toFixed(1)} s</span>. Pick a moment where every sticker is visible; analysis starts here.
+      <input type="range" id="t0" min="0" max="${Math.max(0, f.duration - 1).toFixed(2)}" step="0.1" value="${f.t0}"></label>` : ''}
+    <section class="sheet">${controls || '<p class="muted">Tap a sticker in the picture above.</p>'}</section>`;
+  drawCalib();
+}
+
+function drawCalib() {
+  const c = $('#calib'); if (!c || !S.flow.frame) return;
+  const f = S.flow, ctx = c.getContext('2d');
+  ctx.putImageData(f.frame, 0, 0);
+  const acc = css('--accent') || '#d9480f';
+  ctx.lineWidth = 2;
+  if (f.phase === 'color' || f.phase === 'labels') f.blobs.forEach(b => {
+    ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(b.x, b.y, 9, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#000000'; ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, 7); ctx.stroke();
+  });
+  drawPose(ctx, f.init, f.view, true);
+  const line = (pts, col) => {
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 3;
+    pts.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 7); ctx.fill(); });
+    if (pts.length === 2) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.stroke(); }
+  };
+  if (f.level.length) line(f.level, '#4dabf7');
+  if (f.scale.length) line(f.scale, acc);
+}
+
+function drawPose(ctx, pts, view, labels, angles) {
+  const P = k => pts && pts[k];
+  const acc = '#ff6a1f';
+  ctx.lineCap = 'round';
+  const seg = chain => {
+    for (let i = 0; i + 1 < chain.length; i++) {
+      const a = P(chain[i]), b = P(chain[i + 1]); if (!a || !b) continue;
+      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+  };
+  if (view === 'side') { seg(['wrist', 'elbow', 'shoulder', 'hip', 'knee', 'ankle', 'foot']); }
+  else { seg(['kneeL', 'footL']); seg(['kneeR', 'footR']); }
+  ctx.font = '600 12px "IBM Plex Sans", system-ui, sans-serif';
+  Object.keys(pts || {}).forEach(k => {
+    const p = pts[k]; if (!p) return;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 7); ctx.fill();
+    ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, 7); ctx.fill();
+    if (labels) tag(ctx, BF.LABEL_TEXT[k], p[0] + 9, p[1] - 9);
+  });
+  if (angles) angles.forEach(a => { if (a && P(a.at) && Number.isFinite(a.v)) tag(ctx, a.v.toFixed(0) + '°', P(a.at)[0] + (a.dx || 10), P(a.at)[1] + (a.dy || 4), true); });
+}
+function tag(ctx, text, x, y, big) {
+  ctx.font = big ? '600 15px "IBM Plex Mono", ui-monospace, monospace' : '600 12px "IBM Plex Sans", system-ui, sans-serif';
+  const w = ctx.measureText(text).width + 8, h = big ? 20 : 17;
+  ctx.fillStyle = 'rgba(16,20,26,.82)'; ctx.fillRect(x, y - h + 4, w, h);
+  ctx.fillStyle = '#ffffff'; ctx.fillText(text, x + 4, y);
+}
+
+function canvasPoint(e, c) {
+  const r = c.getBoundingClientRect();
+  return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height];
+}
+
+function onCalibTap(e) {
+  const f = S.flow, c = e.target, [x, y] = canvasPoint(e, c);
+  if (f.phase === 'color') {
+    // refine to the most saturated pixel nearby, then sample
+    const d = f.frame.data; let bx = Math.round(x), by = Math.round(y), best = -1;
+    for (let yy = Math.max(0, by - 7); yy <= Math.min(f.H - 1, by + 7); yy++)
+      for (let xx = Math.max(0, bx - 7); xx <= Math.min(f.W - 1, bx + 7); xx++) {
+        const i = (yy * f.W + xx) * 4, hsv = BF.rgbToHsv(d[i], d[i + 1], d[i + 2]), sc = hsv.s * hsv.v;
+        if (sc > best) { best = sc; bx = xx; by = yy; }
+      }
+    f.spec = BF.sampleColor(d, f.W, f.H, bx, by, 1);
+    if (f.spec.s < 0.25) toast('That spot is not very colourful. Tap the centre of a bright sticker.');
+    detect(); renderCalibrate();
+  } else if (f.phase === 'labels') {
+    const l = LABEL_ORDER[f.view][f.li]; if (!l) return;
+    f.init[l] = BF.snap(f.blobs, x, y, 24); f.li++; renderCalibrate();
+  } else if (f.phase === 'level') {
+    if (f.level.length >= 2) f.level = [];
+    f.level.push([x, y]); renderCalibrate();
+  } else if (f.phase === 'scale') {
+    if (f.scale.length >= 2) f.scale = [];
+    f.scale.push(BF.snap(f.blobs.length ? [] : [], x, y, 0)); renderCalibrate();
+  }
+}
+
+// ---------------- processing ----------------
+async function analyze() {
+  const f = S.flow, labels = f.view === 'side' ? BF.SIDE_LABELS : BF.FRONT_LABELS;
+  const order = LABEL_ORDER[f.view];
+  if (order.some(l => REQUIRED[l] && !f.init[l])) { toast('Name the required stickers first.'); f.phase = 'labels'; return renderCalibrate(); }
+  const mmEl = $('#scaleMm'); if (mmEl) f.scaleMm = parseFloat(mmEl.value) || f.scaleMm;
+  const calib = {
+    tilt: f.level.length === 2 ? Math.atan2(f.level[1][1] - f.level[0][1], f.level[1][0] - f.level[0][0]) : 0,
+    mmPerPx: f.scale.length === 2 ? f.scaleMm / Math.hypot(f.scale[1][0] - f.scale[0][0], f.scale[1][1] - f.scale[0][1]) : null,
+  };
+  // normalise tilt so a left-to-right or right-to-left tap order means the same line
+  if (calib.tilt > Math.PI / 2) calib.tilt -= Math.PI; if (calib.tilt < -Math.PI / 2) calib.tilt += Math.PI;
+  const spec = Object.assign({}, f.spec, { tol: f.tol });
+  const tracker = BF.createTracker(labels, f.init, f.W);
+  const frames = [];
+  let res;
+  if (f.isImage) {
+    frames.push({ t: 0, pts: Object.fromEntries(labels.map(l => [l, f.init[l] || null])) });
+    res = f.view === 'side' ? BF.analyzeSide(frames, calib, 30) : BF.analyzeFront(frames, calib, 30);
+    res.showFrame = 0;
+    f.frames = frames; f.result = res; f.calib = calib;
+    return go('result');
+  }
+  S.view = 'process';
+  app.innerHTML = `
+    <section class="stack"><span class="eyebrow">Analysing</span><h1>Following the stickers…</h1>
+      <p class="muted">Keep this screen open. This takes about twice the length of the clip.</p></section>
+    <div class="frame"><canvas id="live" width="${f.W}" height="${f.H}"></canvas></div>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="row"><button class="btn" data-act="cancelProcess">Cancel</button></div>`;
+  const live = $('#live').getContext('2d');
+  const end = Math.min(f.duration - 0.05, f.t0 + 15);
+  f.cancel = false;
+  let lastDraw = 0;
+  const handle = t => {
+    wctx.drawImage(vid, 0, 0, f.W, f.H);
+    const img = wctx.getImageData(0, 0, f.W, f.H);
+    const blobs = BF.findBlobs(img.data, f.W, f.H, spec, { minArea: 5 });
+    const pts = tracker.step(blobs, t);
+    frames.push({ t, pts });
+    const p = $('#prog'); if (p) p.style.width = Math.min(100, (t - f.t0) / (end - f.t0) * 100) + '%';
+    if (performance.now() - lastDraw > 120) { lastDraw = performance.now(); live.putImageData(img, 0, 0); drawPose(live, pts, f.view, false); }
+  };
+  await seek(f.t0);
+  handle(f.t0);
+  if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+    await new Promise(resolve => {
+      const stop = () => { vid.pause(); resolve(); };
+      const cb = (now, meta) => {
+        if (f.cancel) return stop();
+        const t = meta.mediaTime;
+        if (t > (frames.length ? frames[frames.length - 1].t : -1)) handle(t);
+        if (t >= end || vid.ended) return stop();
+        vid.requestVideoFrameCallback(cb);
+      };
+      vid.requestVideoFrameCallback(cb);
+      vid.onended = stop;
+      vid.playbackRate = 0.5;
+      vid.play().catch(() => { stop(); });
+    });
+  }
+  if (frames.length < 30 && !f.cancel) { // fallback: step through by seeking
+    frames.length = 0;
+    for (let t = f.t0; t < end && !f.cancel; t += 1 / 30) { await seek(t); handle(t); }
+  }
+  if (f.cancel) { return go('calibrate'); }
+  const uni = BF.resample(frames, labels, 30);
+  res = f.view === 'side' ? BF.analyzeSide(uni, calib, 30) : BF.analyzeFront(uni, calib, 30);
+  if (f.view === 'front') res.showFrame = Math.floor(uni.length / 2);
+  f.frames = uni; f.result = res; f.calib = calib;
+  go('result');
+}
+
+// ---------------- result ----------------
+async function drawResultFrame(canvas) {
+  const f = S.flow, res = f.result, ctx = canvas.getContext('2d');
+  const i = Math.max(0, Math.min(f.frames.length - 1, res.showFrame || 0));
+  if (f.isImage) ctx.drawImage(f.img, 0, 0, f.W, f.H);
+  else { await seek(f.frames[i].t); ctx.drawImage(vid, 0, 0, f.W, f.H); }
+  const pts = Object.assign({}, f.frames[i].pts);
+  if (f.view === 'side' && pts.ankle && pts.foot && res.dir && res.dir * (pts.foot[0] - pts.ankle[0]) < 0) { const a = pts.ankle; pts.ankle = pts.foot; pts.foot = a; }
+  let angles = null;
+  if (f.view === 'side') {
+    const A = (a, b, c) => pts[a] && pts[b] && pts[c] ? BF.angleAt(pts[a], pts[b], pts[c]) : NaN;
+    const dx = res.dir === -1 ? -64 : 12;
+    angles = [{ at: 'knee', v: A('hip', 'knee', 'ankle'), dx }, { at: 'hip', v: A('shoulder', 'hip', 'knee'), dx: -dx - 40 + (res.dir === -1 ? 30 : 0) },
+      { at: 'elbow', v: A('shoulder', 'elbow', 'wrist'), dx, dy: 22 }, { at: 'shoulder', v: A('hip', 'shoulder', 'elbow'), dx, dy: -10 }];
+  }
+  drawPose(ctx, pts, f.view, false, angles);
+  try { const th = document.createElement('canvas'); th.width = 320; th.height = Math.round(320 * f.H / f.W); th.getContext('2d').drawImage(canvas, 0, 0, th.width, th.height); f.thumb = th.toDataURL('image/jpeg', 0.6); } catch (e) { f.thumb = null; }
+}
+
+function drawChart(canvas) {
+  const f = S.flow, res = f.result, t = targetsFor(riderById(S.riderId));
+  const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  const ink = css('--ink'), muted = css('--muted'), line = css('--line'), acc = css('--accent'), band = css('--band');
+  ctx.clearRect(0, 0, W, H);
+  let series, lo, hi, bandR, label;
+  if (f.view === 'side') { series = [res.series.knee]; bandR = t.kneeExt; label = 'Knee angle over time (°) · green band = extension target'; }
+  else {
+    series = ['kneeL', 'kneeR'].map(k => { const xs = f.frames.map(fr => fr.pts[k] ? fr.pts[k][0] : null), m = BF.median(xs); return xs.map(x => (x == null ? null : (x - m) * (f.calib.mmPerPx || 1))); });
+    label = `Knee side-to-side movement (${f.calib.mmPerPx ? 'mm' : 'px'}) · left and right`;
+  }
+  const all = series.flat().filter(Number.isFinite); if (!all.length) return;
+  lo = Math.min(...all, bandR ? bandR[0] : Infinity); hi = Math.max(...all, bandR ? bandR[1] : -Infinity);
+  const pad = (hi - lo) * 0.1 || 1; lo -= pad; hi += pad;
+  const L = 44, R = 10, T = 26, B = 22, n = series[0].length;
+  const X = i => L + i / Math.max(1, n - 1) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  ctx.font = '12px "IBM Plex Sans", system-ui, sans-serif'; ctx.fillStyle = muted; ctx.fillText(label, L, 15);
+  if (bandR) { ctx.fillStyle = band; ctx.fillRect(L, Y(bandR[1]), W - L - R, Y(bandR[0]) - Y(bandR[1])); }
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.font = '11px "IBM Plex Mono", ui-monospace, monospace'; ctx.fillStyle = muted;
+  const step = (hi - lo) > 60 ? 20 : (hi - lo) > 25 ? 10 : 5;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W - R, Y(v)); ctx.stroke(); ctx.fillText(String(Math.round(v)), 4, Y(v) + 4); }
+  const secs = (n - 1) / 30; ctx.fillText('0 s', L, H - 6); ctx.fillText(secs.toFixed(0) + ' s', W - R - 24, H - 6);
+  const cols = [acc, ink];
+  series.forEach((s, si) => {
+    ctx.strokeStyle = cols[si]; ctx.lineWidth = 2; ctx.beginPath(); let on = false;
+    s.forEach((v, i) => { if (!Number.isFinite(v)) { on = false; return; } if (!on) { ctx.moveTo(X(i), Y(v)); on = true; } else ctx.lineTo(X(i), Y(v)); });
+    ctx.stroke();
+  });
+  if (f.view === 'front') { ctx.fillStyle = acc; ctx.fillText('— left', W - R - 110, 15); ctx.fillStyle = ink; ctx.fillText('— right', W - R - 54, 15); }
+}
+
+function currentCheck() {
+  const f = S.flow, res = f.result, r = riderById(S.riderId), t = targetsFor(r);
+  const rec = f.view === 'side' ? (res.static ? null : BF.recommend(res, null, t)) : BF.recommend(null, res, t);
+  return { kind: 'check', id: f.checkId || (f.checkId = uid('c')), riderId: r.id, created: f.created || (f.created = Date.now()), view: f.view,
+    static: !!res.static, unitIsPx: !!res.unitIsPx, change: f.change || '', cadence: res.cadence || null,
+    metrics: Object.fromEntries(Object.entries(res.metrics).map(([k, v]) => [k, Number.isFinite(v) ? Math.round(v * 10) / 10 : null])),
+    warnings: res.warnings, rec, thumb: f.thumb || null };
+}
+
+function prevCheck(riderId, view, beforeTs, exceptId) {
+  return checksFor(riderId).find(c => c.view === view && !c.static && c.id !== exceptId && c.created < beforeTs) || null;
+}
+
+function renderResult() {
+  const f = S.flow, res = f.result, r = riderById(S.riderId), t = targetsFor(r);
+  const chk = currentCheck();
+  const prev = prevCheck(r.id, f.view, chk.created, chk.id);
+  const tooFew = !res.static && (res.cycles || 0) < 2 && f.view === 'side';
+  app.innerHTML = `
+    <section class="stack">
+      <span class="eyebrow">${esc(r.name)} · ${f.view === 'side' ? 'side view' : 'front view'}${res.cadence ? ' · ' + Math.round(res.cadence) + ' rpm' : ''}${res.cycles ? ' · ' + res.cycles + ' strokes' : ''}</span>
+      <h1>${res.static ? 'Photo measured' : 'Position measured'}</h1>
+    </section>
+    <div class="frame"><canvas id="res" width="${f.W}" height="${f.H}"></canvas></div>
+    ${res.warnings.length ? `<div class="warn">${res.warnings.map(w => `<p>${esc(w)}</p>`).join('')}</div>` : ''}
+    ${chk.rec && !tooFew ? changeHTML(chk.rec, 'Do this next') : ''}
+    <section class="sheet"><h2>Measurements</h2>${metricsHTML(chk, t, prev)}
+      ${prev ? `<p class="muted" style="font-size:12.5px">Compared with ${fmtDate(prev.created)}.</p>` : ''}</section>
+    ${!res.static ? '<section class="sheet chart"><canvas id="chart" width="640" height="200"></canvas></section>' : ''}
+    <section class="sheet">
+      <label class="field">Change made before this check<input type="text" id="resChange" value="${esc(f.change)}"></label>
+      <div class="row"><button class="btn primary" data-act="saveCheck">Save to history</button>
+        <button class="btn" data-act="redo">Adjust setup and re-run</button>
+        <button class="btn ghost" data-act="discard">Discard</button></div>
+    </section>`;
+  drawResultFrame($('#res'));
+  if ($('#chart')) drawChart($('#chart'));
+}
+
+function renderSavedCheck() {
+  const r = riderById(S.riderId), c = checksFor(S.riderId).find(x => x.id === S.checkId);
+  if (!r || !c) return go('rider');
+  const t = targetsFor(r), prev = prevCheck(r.id, c.view, c.created, c.id);
+  app.innerHTML = `
+    <section class="stack">
+      <button class="btn ghost small" data-act="openRider" data-id="${esc(r.id)}" style="width:fit-content">← ${esc(r.name)}</button>
+      <span class="eyebrow">${fmtDate(c.created)} · ${c.view === 'front' ? 'front view' : 'side view'}${c.cadence ? ' · ' + Math.round(c.cadence) + ' rpm' : ''}</span>
+      <h1>${esc(c.change || 'Check')}</h1>
+    </section>
+    ${c.thumb ? `<div class="frame"><img src="${c.thumb}" alt="Measured frame with stickers and angles"></div>` : ''}
+    ${c.warnings && c.warnings.length ? `<div class="warn">${c.warnings.map(w => `<p>${esc(w)}</p>`).join('')}</div>` : ''}
+    ${c.rec ? changeHTML(c.rec, 'Recommended after this check') : ''}
+    <section class="sheet"><h2>Measurements</h2>${metricsHTML(c, t, prev)}
+      ${prev ? `<p class="muted" style="font-size:12.5px">Compared with ${fmtDate(prev.created)}.</p>` : ''}</section>
+    ${r.example ? '' : (S.confirmDel ? `<div class="confirm"><p>Delete this check?</p><div class="row"><button class="btn danger" data-act="delCheck">Delete check</button><button class="btn" data-act="cancelDel">Keep</button></div></div>`
+      : '<div><button class="btn small ghost danger" data-act="askDel">Delete check…</button></div>')}`;
+}
+
+// ---------------- events ----------------
+app.addEventListener('click', e => {
+  if (e.target.id === 'calib') return onCalibTap(e);
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  act(b.dataset.act, b);
+});
+document.querySelector('.bar').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b); });
+
+app.addEventListener('input', e => {
+  const f = S.flow;
+  if (e.target.id === 'tol') { f.tol = parseFloat(e.target.value); detect(); drawCalib(); const p = app.querySelector('.sheet b.mono'); if (p) p.textContent = f.blobs.length; }
+  if (e.target.id === 't0') { f.t0 = parseFloat(e.target.value); const lbl = e.target.closest('label').firstChild; if (lbl) lbl.textContent = `Frame used for setup: `; }
+  if (e.target.id === 'resChange') f.change = e.target.value;
+  if (e.target.id === 'scaleMm') f.scaleMm = parseFloat(e.target.value) || f.scaleMm;
+});
+let t0Timer;
+app.addEventListener('change', e => {
+  if (e.target.id === 't0') {
+    clearTimeout(t0Timer);
+    t0Timer = setTimeout(async () => { await grabFrame(); S.flow.init = {}; S.flow.li = 0; renderCalibrate(); if (S.flow.phase !== 'color') toast('Frame changed: name the stickers again.'); if (S.flow.phase !== 'color') { S.flow.phase = 'labels'; renderCalibrate(); } }, 50);
+  }
+});
+
+['fileRecord', 'filePick'].forEach(id => $('#' + id).addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) loadFile(file); }));
+
+function act(a, b) {
+  const f = S.flow;
+  switch (a) {
+    case 'home': return go('home');
+    case 'openRider': return go('rider', { riderId: b.dataset.id });
+    case 'openCheck': return go('check', { checkId: b.dataset.id });
+    case 'newCheck': S.flow = { view: b.dataset.v, change: null }; return go('capture');
+    case 'record': S.flow.change = $('#changeNote').value; return $('#fileRecord').click();
+    case 'pick': S.flow.change = $('#changeNote').value; return $('#filePick').click();
+    case 'backCapture': return go('capture');
+    case 'phase': f.phase = b.dataset.p; if (f.phase === 'labels' && !f.spec) f.phase = 'color'; return renderCalibrate();
+    case 'skipLabel': f.li++; return renderCalibrate();
+    case 'undoLabel': f.li = Math.max(0, f.li - 1); delete f.init[LABEL_ORDER[f.view][f.li]]; return renderCalibrate();
+    case 'clearLevel': f.level = []; return renderCalibrate();
+    case 'clearScale': f.scale = []; return renderCalibrate();
+    case 'analyze': return analyze();
+    case 'cancelProcess': f.cancel = true; return;
+    case 'redo': f.phase = 'color'; f.checkId = null; f.created = null; go('calibrate'); return grabFrame();
+    case 'discard': return go('rider');
+    case 'saveCheck': {
+      const c = currentCheck(); c.change = ($('#resChange') || {}).value || c.change;
+      Store.put(c); toast('Saved. Make the change, ride a few minutes, then run a new check.');
+      S.flow = null; return go('rider');
+    }
+    case 'saveRider': {
+      const r = Object.assign({}, riderById(S.riderId));
+      r.name = $('#eName').value.trim() || r.name; r.bike = $('#eBike').value.trim();
+      const discChanged = $('#eDisc').value !== r.discipline; r.discipline = $('#eDisc').value;
+      if (discChanged) delete r.targets;
+      else {
+        r.targets = {};
+        SIDE_KEYS.forEach(k => { const lo = parseFloat($(`#t_${k}_0`).value), hi = parseFloat($(`#t_${k}_1`).value); if (Number.isFinite(lo) && Number.isFinite(hi) && lo <= hi) r.targets[k] = [lo, hi]; });
+      }
+      Store.put(r); return toast(discChanged ? 'Saved. Targets reset for the new style.' : 'Rider settings saved.');
+    }
+    case 'resetTargets': { const r = Object.assign({}, riderById(S.riderId)); delete r.targets; Store.put(r); return toast('Targets reset.'); }
+    case 'askDel': S.confirmDel = true; return render();
+    case 'cancelDel': S.confirmDel = false; return render();
+    case 'delRider': { const id = S.riderId; checksFor(id).forEach(c => Store.del(c.id)); Store.del(id); return go('home'); }
+    case 'delCheck': { Store.del(S.checkId); return go('rider'); }
+  }
+}
+
+render();
+Store.init();
+})();
+</script>
